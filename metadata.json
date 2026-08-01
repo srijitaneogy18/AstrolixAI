@@ -1,0 +1,6 @@
+{
+  "name": "Astrolix AI",
+  "description": "An advanced AI-powered astrological intelligence platform featuring birth chart calculations, multi-agent analysis, RAG over Vedic texts, and personalized life dashboards.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
