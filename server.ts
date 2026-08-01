@@ -1111,7 +1111,11 @@ let server: any;
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        host: '0.0.0.0',
+        hmr: { host: '127.0.0.1', port: Number(process.env.VITE_HMR_PORT || 24678) }
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1123,8 +1127,36 @@ async function startServer() {
     });
   }
 
-  server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Aetheris Server] Running on http://0.0.0.0:${PORT}`);
+  const host = '0.0.0.0';
+  const requestedPort = Number(process.env.PORT) || 3000;
+  const candidatePorts = Array.from({ length: 10 }, (_, index) => requestedPort + index);
+
+  await new Promise<void>((resolve, reject) => {
+    const tryListen = (portIndex: number) => {
+      const port = candidatePorts[portIndex];
+      if (!port) {
+        reject(new Error(`Unable to start server on any of the candidate ports: ${candidatePorts.join(', ')}`));
+        return;
+      }
+
+      const candidateServer = app.listen(port, host, () => {
+        server = candidateServer;
+        console.log(`[Aetheris Server] Running on http://${host}:${port}`);
+        resolve();
+      });
+
+      candidateServer.once('error', (error: NodeJS.ErrnoException) => {
+        if (error.code === 'EADDRINUSE' && portIndex < candidatePorts.length - 1) {
+          console.warn(`[Aetheris Server] Port ${port} is busy; trying ${candidatePorts[portIndex + 1]} instead.`);
+          candidateServer.close(() => tryListen(portIndex + 1));
+          return;
+        }
+
+        reject(error);
+      });
+    };
+
+    tryListen(0);
   });
 }
 
