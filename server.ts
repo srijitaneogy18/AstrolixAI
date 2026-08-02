@@ -14,9 +14,11 @@ import { calculateBirthChart } from './src/utils/astrologyEngine';
 import { retrieveContext } from './src/utils/knowledgeBase';
 
 // Support the project's existing `process.env` configuration file while
-// retaining the standard `.env` convention for local and deployed setups.
-dotenv.config({ path: ['.env', 'process.env'] });
-const geminiApiKey = process.env.GEMINI_API_KEY;
+// retaining the standard `.env` and `.env.local` conventions for local setups.
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config({ path: path.resolve(process.cwd(), 'process.env') });
+const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
 const GEMINI_MODEL = 'gemini-3.5-flash';
 
 const app = express();
